@@ -314,9 +314,10 @@ function fieldsetDisabled(el: Element) {
 }
 
 // Visually hidden, but still able to take focus, so the browser can point its
-// validation message at it. Positioned where it would sit in the flow, next to the control.
+// validation message at it. Anchored to the start of its containing block, so
+// the 1px box never counts as scrollable overflow in a scroll container.
 const hiddenInputStyle =
-  "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none"
+  "position:absolute;top:0;inset-inline-start:0;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none"
 
 type Association = {
   // Runs after a form reset, once the form has reset its own controls.

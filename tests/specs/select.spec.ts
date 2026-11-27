@@ -520,3 +520,61 @@ test("a controller opens the list", async ({ page, open }) => {
   await page.getByRole("button", { name: "Open with controller" }).click()
   await expect(listbox(page)).toBeVisible()
 })
+
+// Regression (#1108): the visually hidden form input sat where it would in the
+// flow, so a scroll container that wasn't its containing block counted the 1px
+// box as scrollable overflow and scrolled past its own content.
+test("the hidden form input adds no overflow to a scroll container around it", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(
+    framework.startsWith("web"),
+    "A web select is form-associated itself, without a hidden input."
+  )
+  await open("select")
+  const overflow = await page.evaluate(() => {
+    // The input of a web component sits in a shadow root.
+    const find = (root: Document | ShadowRoot): HTMLElement | null => {
+      for (const el of root.querySelectorAll("*")) {
+        if (el.shadowRoot) {
+          const inner = find(el.shadowRoot)
+          if (inner) {
+            return inner
+          }
+        }
+        if (el.matches("textarea, input")) {
+          return el as HTMLElement
+        }
+      }
+      return null
+    }
+    const input = find(document)
+    const style = input?.getAttribute("style")
+    if (!input || !style) {
+      throw new Error(
+        "The form input carries its hiding styles in an attribute."
+      )
+    }
+    const outer = document.createElement("div")
+    outer.style.cssText = "position:relative;height:320px;overflow-y:auto"
+    const panel = document.createElement("div")
+    panel.style.cssText = "height:100%;overflow-y:auto"
+    const padding = document.createElement("div")
+    padding.style.cssText = "padding:16px"
+    const spacer = document.createElement("div")
+    spacer.style.cssText = "height:600px"
+    // The same kind of element, with the same inline styles.
+    const copy = document.createElement(input.tagName.toLowerCase())
+    copy.setAttribute("style", style)
+    padding.append(spacer, copy)
+    panel.append(padding)
+    outer.append(panel)
+    document.body.append(outer)
+    const total = outer.scrollHeight - outer.clientHeight
+    outer.remove()
+    return total
+  })
+  expect(overflow).toBe(0)
+})
