@@ -3306,6 +3306,20 @@ function createAgent(
           )
         }
       }
+      // A set to the value the component already holds answers false, the way a
+      // slider's own `setValue` does. An agent can't tell that from a refusal,
+      // so the step says what it found instead.
+      if (
+        !secret &&
+        result === false &&
+        /^set[A-Z]/.test(action) &&
+        !differs(was, now)
+      ) {
+        return {
+          ref: entry.ref,
+          result: `${entry.label ?? entry.component} is already ${JSON.stringify(redact(entry, now) ?? null)}, so nothing changed.`,
+        }
+      }
       return { ref: entry.ref, result: result ?? null }
     }
     const pressed = press.opened
